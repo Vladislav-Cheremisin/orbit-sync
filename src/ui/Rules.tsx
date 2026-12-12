@@ -1,0 +1,26 @@
+interface Props {
+  onStart: () => void
+}
+
+export function Rules({ onStart }: Props) {
+  return (
+    <div className="overlay" role="dialog" aria-label="Правила игры">
+      <div className="panel">
+        <h1>Орбитальный Резонанс</h1>
+        <p className="lead">
+          Спутник вращается вокруг ядра. Кольцо пульсирует — оно то сжимается к
+          ядру, то расширяется.
+        </p>
+        <ul className="rules">
+          <li>Тапни или кликни в момент сближения кольца — спутник прыгнет на орбиту выше.</li>
+          <li>Ошибка или пропуск сбрасывает на нижнюю орбиту.</li>
+          <li>Серия точных синхронизаций ускоряет игру и множит очки.</li>
+          <li>Дойди до верхней орбиты и удержись — не пропусти синхронизацию.</li>
+        </ul>
+        <button type="button" className="btn btn-primary" onClick={onStart}>
+          Играть
+        </button>
+      </div>
+    </div>
+  )
+}
