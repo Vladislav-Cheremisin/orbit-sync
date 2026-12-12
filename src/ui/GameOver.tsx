@@ -1,10 +1,11 @@
 interface Props {
   score: number
   maxCombo: number
+  best: number
   onRestart: () => void
 }
 
-export function GameOver({ score, maxCombo, onRestart }: Props) {
+export function GameOver({ score, maxCombo, best, onRestart }: Props) {
   return (
     <div className="overlay" role="dialog" aria-label="Игра окончена">
       <div className="panel">
@@ -18,6 +19,10 @@ export function GameOver({ score, maxCombo, onRestart }: Props) {
           <div>
             <dt>Лучшая серия</dt>
             <dd>{maxCombo}</dd>
+          </div>
+          <div>
+            <dt>Рекорд</dt>
+            <dd data-testid="best-score">{best}</dd>
           </div>
         </dl>
         <button type="button" className="btn btn-primary" onClick={onRestart}>

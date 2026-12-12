@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   createInitialState,
+  MAX_LIVES,
   MAX_ORBIT,
   multiplier,
   speedFactor,
   tap,
 } from './logic'
+import type { GameState } from './logic'
 
 describe('game logic', () => {
   it('starts ready at the bottom orbit', () => {
@@ -54,5 +56,25 @@ describe('game logic', () => {
     const result = tap(over, true)
     expect(result.next).toBe(over)
     expect(result.outcome).toBe('miss')
+  })
+
+  it('loses a life and stays playing on a single miss', () => {
+    const result = tap({ ...createInitialState(), status: 'playing' }, false)
+    expect(result.outcome).toBe('reset')
+    expect(result.next.status).toBe('playing')
+    expect(result.next.lives).toBe(MAX_LIVES - 1)
+  })
+
+  it('ends the game after all lives are lost', () => {
+    let state: GameState = { ...createInitialState(), status: 'playing' }
+    for (let i = 0; i < MAX_LIVES; i += 1) state = tap(state, false).next
+    expect(state.status).toBe('over')
+    expect(state.lives).toBe(0)
+  })
+
+  it('records the best score when the game ends', () => {
+    let state = tap({ ...createInitialState(), status: 'playing' }, true).next
+    while (state.status !== 'over') state = tap(state, false).next
+    expect(state.best).toBe(state.score)
   })
 })

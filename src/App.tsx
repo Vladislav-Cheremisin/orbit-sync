@@ -12,6 +12,7 @@ function App() {
   const message = useGameStore((s) => s.message)
   const messageId = useGameStore((s) => s.messageId)
   const tap = useGameStore((s) => s.tap)
+  const start = useGameStore((s) => s.start)
   const restart = useGameStore((s) => s.restart)
   const view = useGameLoop()
 
@@ -30,7 +31,13 @@ function App() {
         handleTap()
       }}
     >
-      <Hud score={game.score} combo={game.combo} orbit={game.orbit} target={view.target} />
+      <Hud
+        score={game.score}
+        combo={game.combo}
+        orbit={game.orbit}
+        lives={game.lives}
+        target={view.target}
+      />
 
       <div className="stage-wrap">
         <OrbitStage
@@ -59,9 +66,14 @@ function App() {
         </button>
       )}
 
-      {game.status === 'ready' && <Rules onStart={() => tap(false)} />}
+      {game.status === 'ready' && <Rules onStart={start} />}
       {game.status === 'over' && (
-        <GameOver score={game.score} maxCombo={game.maxCombo} onRestart={restart} />
+        <GameOver
+          score={game.score}
+          maxCombo={game.maxCombo}
+          best={game.best}
+          onRestart={restart}
+        />
       )}
     </main>
   )

@@ -14,6 +14,20 @@ describe('game store', () => {
     expect(game.orbit).toBe(1)
   })
 
+  it('starts playing without losing a life', () => {
+    useGameStore.getState().start()
+    const game = useGameStore.getState().game
+    expect(game.status).toBe('playing')
+    expect(game.lives).toBe(3)
+    expect(game.orbit).toBe(0)
+  })
+
+  it('ends the game after three misses', () => {
+    useGameStore.getState().start()
+    for (let i = 0; i < 3; i += 1) useGameStore.getState().tap(false)
+    expect(useGameStore.getState().game.status).toBe('over')
+  })
+
   it('resets combo on a miss', () => {
     useGameStore.getState().tap(true)
     useGameStore.getState().tap(false)

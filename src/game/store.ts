@@ -7,6 +7,7 @@ interface GameStore {
   message: string
   messageId: number
   tap: (synced: boolean) => void
+  start: () => void
   gameOver: () => void
   restart: () => void
 }
@@ -22,15 +23,31 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const message =
       result.outcome === 'upgrade'
         ? `+${result.gained}  x${multiplier(before.combo)}`
-        : 'Промах — сброс на нижнюю орбиту'
-    set((state) => ({ game: result.next, message, messageId: state.messageId + 1 }))
+        : result.next.status === 'over'
+          ? 'Пропуск — жизнь потеряна'
+          : 'Пропуск — сброс на нижнюю орбиту'
+    set((state) => ({
+      game: { ...result.next, synced },
+      message,
+      messageId: state.messageId + 1,
+    }))
+  },
+  start: () => {
+    set((state) => ({
+      game:
+        state.game.status === 'ready' ? { ...state.game, status: 'playing' } : state.game,
+      message: '',
+      messageId: state.messageId + 1,
+    }))
   },
   gameOver: () => {
-    set((state) => ({ game: { ...state.game, status: 'over' } }))
+    set((state) => ({
+      game: { ...state.game, status: 'over', best: Math.max(state.game.best, state.game.score) },
+    }))
   },
   restart: () => {
     set((state) => ({
-      game: createInitialState(),
+      game: createInitialState(state.game.best),
       message: '',
       messageId: state.messageId + 1,
     }))

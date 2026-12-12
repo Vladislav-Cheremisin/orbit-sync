@@ -3,6 +3,8 @@ export interface GameState {
   combo: number
   maxCombo: number
   orbit: number
+  lives: number
+  best: number
   status: 'ready' | 'playing' | 'over'
   synced: boolean
 }
@@ -14,15 +16,18 @@ export interface TapResult {
 }
 
 export const MAX_ORBIT = 5
+export const MAX_LIVES = 3
 export const BASE_POINTS = 10
 export const COMBO_BONUS = 5
 
-export function createInitialState(): GameState {
+export function createInitialState(best = 0): GameState {
   return {
     score: 0,
     combo: 0,
     maxCombo: 0,
     orbit: 0,
+    lives: MAX_LIVES,
+    best,
     status: 'ready',
     synced: false,
   }
@@ -38,9 +43,17 @@ export function speedFactor(combo: number): number {
   return Math.min(3, 1 + combo * 0.08)
 }
 
+function endGame(state: GameState): GameState {
+  return {
+    ...state,
+    status: 'over',
+    best: Math.max(state.best, state.score),
+  }
+}
+
 /**
- * Обработка тапа. `synced` означает, что кольцо сейчас на пике сближения.
- * Точное попадание поднимает на орбиту выше, промах сбрасывает на нижнюю.
+ * Обработка точного тапа в момент синхронизации: спутник поднимается на
+ * орбиту выше, серия растёт, очки умножаются. Тик и серия ускоряют игру.
  */
 export function tap(state: GameState, synced: boolean): TapResult {
   if (state.status === 'over') {
@@ -67,14 +80,30 @@ export function tap(state: GameState, synced: boolean): TapResult {
     }
   }
 
+  return missBeat(playing)
+}
+
+/**
+ * Пропуск или промах: потеря жизни, сброс на нижнюю орбиту и обнуление
+ * серии. Когда жизни кончаются — игра окончена.
+ */
+export function missBeat(state: GameState): TapResult {
+  if (state.status === 'over') {
+    return { next: state, outcome: 'miss', gained: 0 }
+  }
+
+  const lives = state.lives - 1
+  const reset: GameState = {
+    ...state,
+    status: 'playing',
+    orbit: 0,
+    combo: 0,
+    lives: Math.max(0, lives),
+    synced: false,
+  }
+
   return {
-    next: {
-      ...playing,
-      status: 'playing',
-      orbit: 0,
-      combo: 0,
-      synced: false,
-    },
+    next: lives <= 0 ? endGame(reset) : reset,
     outcome: 'reset',
     gained: 0,
   }
