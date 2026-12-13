@@ -38,6 +38,11 @@ export function multiplier(combo: number): number {
   return 1 + Math.floor(combo / 3)
 }
 
+/** Очки за точное попадание при серии из `combo` синхронизаций подряд. */
+export function pointsFor(combo: number): number {
+  return BASE_POINTS * multiplier(combo) + COMBO_BONUS
+}
+
 /** Скорость игры ускоряется по мере серии, но имеет потолок. */
 export function speedFactor(combo: number): number {
   return Math.min(3, 1 + combo * 0.08)
@@ -65,7 +70,7 @@ export function tap(state: GameState, synced: boolean): TapResult {
   if (synced) {
     const combo = playing.combo + 1
     const orbit = Math.min(MAX_ORBIT, playing.orbit + 1)
-    const gained = BASE_POINTS * multiplier(playing.combo) + COMBO_BONUS
+    const gained = pointsFor(combo)
     return {
       next: {
         ...playing,
@@ -84,8 +89,9 @@ export function tap(state: GameState, synced: boolean): TapResult {
 }
 
 /**
- * Пропуск или промах: потеря жизни, сброс на нижнюю орбиту и обнуление
- * серии. Когда жизни кончаются — игра окончена.
+ * Промах: потеря жизни, спутник падает на орбиту ниже, серия рвётся.
+ * С нижней орбиты падать некуда — остаёмся на ней. Когда жизни кончаются —
+ * игра окончена.
  */
 export function missBeat(state: GameState): TapResult {
   if (state.status === 'over') {
@@ -96,7 +102,7 @@ export function missBeat(state: GameState): TapResult {
   const reset: GameState = {
     ...state,
     status: 'playing',
-    orbit: 0,
+    orbit: Math.max(0, state.orbit - 1),
     combo: 0,
     lives: Math.max(0, lives),
     synced: false,
