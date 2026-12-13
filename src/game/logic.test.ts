@@ -4,6 +4,7 @@ import {
   MAX_LIVES,
   MAX_ORBIT,
   multiplier,
+  pointsFor,
   speedFactor,
   tap,
 } from './logic'
@@ -31,13 +32,37 @@ describe('game logic', () => {
     expect(state.orbit).toBe(MAX_ORBIT)
   })
 
-  it('resets combo and orbit on a miss', () => {
+  it('resets combo and drops one orbit on a miss', () => {
     let state = tap(createInitialState(), true).next
     state = tap(state, true).next
+    expect(state.orbit).toBe(2)
     const result = tap(state, false)
     expect(result.outcome).toBe('reset')
     expect(result.next.combo).toBe(0)
+    expect(result.next.orbit).toBe(1)
+  })
+
+  it('never drops below the bottom orbit on a miss', () => {
+    const result = tap({ ...createInitialState(), status: 'playing' }, false)
     expect(result.next.orbit).toBe(0)
+  })
+
+  it('multiplies points by the combo gained on this hit', () => {
+    let state = createInitialState()
+    const first = tap(state, true)
+    state = first.next
+    expect(first.gained).toBe(pointsFor(1))
+    let last = first
+    let expected = first.gained
+    for (let i = 0; i < 5; i += 1) {
+      last = tap(state, true)
+      state = last.next
+      expected += last.gained
+    }
+    expect(state.combo).toBe(6)
+    expect(last.gained).toBe(pointsFor(6))
+    expect(last.gained).toBeGreaterThan(first.gained)
+    expect(state.score).toBe(expected)
   })
 
   it('multiplier grows with the combo', () => {
