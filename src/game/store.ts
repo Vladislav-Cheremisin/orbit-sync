@@ -22,7 +22,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (result.outcome === 'miss') return
     const message =
       result.outcome === 'upgrade'
-        ? `+${result.gained}  x${multiplier(before.combo)}`
+        ? `+${result.gained}  x${multiplier(result.next.combo)}`
         : result.next.status === 'over'
           ? 'Пропуск — жизнь потеряна'
           : 'Пропуск — сброс на нижнюю орбиту'
