@@ -1,33 +1,47 @@
 import { create } from 'zustand'
-import { createInitialState, multiplier, tap } from './logic'
+import { createInitialState, multiplier, tap, waveFor } from './logic'
+import { playCue, setMuted } from './audio'
 import type { GameState } from './logic'
 
 interface GameStore {
   game: GameState
   message: string
   messageId: number
+  muted: boolean
   tap: (synced: boolean) => void
   start: () => void
   gameOver: () => void
   restart: () => void
+  toggleMute: () => void
 }
 
 export const useGameStore = create<GameStore>((set, get) => ({
   game: createInitialState(),
   message: '',
   messageId: 0,
+  muted: false,
   tap: (synced) => {
     const before = get().game
     const result = tap(before, synced)
     if (result.outcome === 'miss') return
+    const next = { ...result.next, synced }
+    if (result.outcome === 'upgrade') {
+      playCue(next.wave > before.wave ? 'wave' : 'upgrade')
+    } else if (next.status === 'over') {
+      playCue('over')
+    } else {
+      playCue('miss')
+    }
     const message =
       result.outcome === 'upgrade'
-        ? `+${result.gained}  x${multiplier(result.next.combo)}`
-        : result.next.status === 'over'
+        ? next.wave > before.wave
+          ? `Волна ${next.wave + 1} · x${waveFor(next.wave).speed.toFixed(2)}`
+          : `+${result.gained}  x${multiplier(next.combo)}`
+        : next.status === 'over'
           ? 'Пропуск — жизнь потеряна'
           : 'Пропуск — сброс на нижнюю орбиту'
     set((state) => ({
-      game: { ...result.next, synced },
+      game: next,
       message,
       messageId: state.messageId + 1,
     }))
@@ -51,5 +65,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
       message: '',
       messageId: state.messageId + 1,
     }))
+  },
+  toggleMute: () => {
+    const muted = !get().muted
+    setMuted(muted)
+    set({ muted })
   },
 }))

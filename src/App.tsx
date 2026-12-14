@@ -14,6 +14,9 @@ function App() {
   const tap = useGameStore((s) => s.tap)
   const start = useGameStore((s) => s.start)
   const restart = useGameStore((s) => s.restart)
+  const wave = useGameStore((s) => s.game.wave)
+  const muted = useGameStore((s) => s.muted)
+  const toggleMute = useGameStore((s) => s.toggleMute)
   const view = useGameLoop()
 
   const live = useRef({ status: game.status, tap, synced: view.synced })
@@ -37,6 +40,9 @@ function App() {
         orbit={game.orbit}
         lives={game.lives}
         target={view.target}
+        wave={wave}
+        muted={muted}
+        onToggleMute={toggleMute}
       />
 
       <div className="stage-wrap">
