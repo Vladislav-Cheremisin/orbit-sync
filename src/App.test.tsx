@@ -16,6 +16,7 @@ describe('App', () => {
     fireEvent.click(screen.getByText('Играть'))
     expect(useGameStore.getState().game.status).toBe('playing')
     expect(screen.getByText('СИНХРО')).toBeInTheDocument()
+    expect(screen.getByTestId('wave')).toHaveTextContent('1')
   })
 
   it('shows game over screen and restarts', () => {

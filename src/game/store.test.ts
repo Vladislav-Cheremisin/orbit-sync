@@ -28,6 +28,21 @@ describe('game store', () => {
     expect(useGameStore.getState().game.status).toBe('over')
   })
 
+  it('advances wave after four hits and keeps it on miss', () => {
+    for (let i = 0; i < 4; i += 1) useGameStore.getState().tap(true)
+    expect(useGameStore.getState().game.wave).toBe(1)
+    useGameStore.getState().tap(false)
+    expect(useGameStore.getState().game.wave).toBe(1)
+  })
+
+  it('toggles mute state', () => {
+    expect(useGameStore.getState().muted).toBe(false)
+    useGameStore.getState().toggleMute()
+    expect(useGameStore.getState().muted).toBe(true)
+    useGameStore.getState().toggleMute()
+    expect(useGameStore.getState().muted).toBe(false)
+  })
+
   it('resets combo on a miss', () => {
     useGameStore.getState().tap(true)
     useGameStore.getState().tap(false)

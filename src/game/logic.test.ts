@@ -4,9 +4,14 @@ import {
   MAX_LIVES,
   MAX_ORBIT,
   multiplier,
+  BASE_PERIOD,
+  MAX_WAVE_SPEED,
   pointsFor,
+  ringPeriod,
   speedFactor,
   tap,
+  waveFor,
+  waveSpeed,
 } from './logic'
 import type { GameState } from './logic'
 
@@ -101,5 +106,28 @@ describe('game logic', () => {
     let state = tap({ ...createInitialState(), status: 'playing' }, true).next
     while (state.status !== 'over') state = tap(state, false).next
     expect(state.best).toBe(state.score)
+  })
+
+  it('generates waves with rising speed and capped period', () => {
+    expect(waveFor(0).index).toBe(0)
+    expect(waveFor(0).period).toBeCloseTo(BASE_PERIOD)
+    expect(waveFor(1).speed).toBeGreaterThan(waveFor(0).speed)
+    expect(waveFor(1).period).toBeLessThan(waveFor(0).period)
+    expect(waveSpeed(1000)).toBe(MAX_WAVE_SPEED)
+    expect(waveFor(1000).period).toBeCloseTo(BASE_PERIOD / MAX_WAVE_SPEED)
+  })
+
+  it('speeds up ring period with combo within a wave', () => {
+    expect(ringPeriod(0, 0)).toBeGreaterThan(ringPeriod(0, 10))
+    expect(ringPeriod(2, 0)).toBeLessThan(ringPeriod(0, 0))
+  })
+
+  it('advances wave every four hits', () => {
+    let state = createInitialState()
+    expect(state.wave).toBe(0)
+    for (let i = 0; i < 3; i += 1) state = tap(state, true).next
+    expect(state.wave).toBe(0)
+    state = tap(state, true).next
+    expect(state.wave).toBe(1)
   })
 })
