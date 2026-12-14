@@ -34,7 +34,7 @@ export function Hud({ score, combo, orbit, lives, target, wave, onToggleMute, mu
       </div>
       <div className="hud-cell">
         <span className="hud-label">Волна</span>
-        <span className="hud-value" data-testid="wave">
+        <span className="hud-value" data-testid="wave-info">
           {wave + 1} · x{waveFor(wave).speed.toFixed(2)}
         </span>
       </div>

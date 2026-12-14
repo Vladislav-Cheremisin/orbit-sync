@@ -1,5 +1,6 @@
 import { useCallback, useRef } from 'react'
 import './App.css'
+import { waveFor } from './game/logic'
 import { useGameStore } from './game/store'
 import { useGameLoop } from './game/useGameLoop'
 import { OrbitStage } from './ui/OrbitStage'
@@ -46,6 +47,18 @@ function App() {
       />
 
       <div className="stage-wrap">
+        {game.status === 'playing' && (
+          <div
+            className="wave-band"
+            data-testid="wave"
+            data-wave={wave}
+            style={{ top: `${(view.wavePos * 100).toFixed(1)}%` }}
+          >
+            <span className="wave-label">
+              {wave + 1} · x{waveFor(wave).speed.toFixed(2)}
+            </span>
+          </div>
+        )}
         <OrbitStage
           view={view}
           orbit={game.orbit}

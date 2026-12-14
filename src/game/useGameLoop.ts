@@ -8,6 +8,7 @@ export interface OrbitView {
   ring: number
   synced: boolean
   target: number
+  wavePos: number
 }
 
 export const SYNC_WINDOW = 0.12
@@ -27,6 +28,7 @@ export function useGameLoop(): OrbitView {
     ring: 0.5,
     synced: false,
     target: MAX_ORBIT,
+    wavePos: 0,
   })
 
   // Значения живут в ref, чтобы кадровый цикл не перезапускался.
@@ -71,8 +73,10 @@ export function useGameLoop(): OrbitView {
       const ring = Math.sin(phase * Math.PI)
       const target = Math.min(MAX_ORBIT, live.current.orbit + 1)
       const angle = beat * (0.6 + live.current.combo * 0.05)
+      // Волна-полоса спускается сверху вниз синхронно с импульсом кольца.
+      const wavePos = sinceBeat / period
 
-      setView({ time: beat, angle, ring, synced: isSynced(ring), target })
+      setView({ time: beat, angle, ring, synced: isSynced(ring), target, wavePos })
       frame = requestAnimationFrame(tick)
     }
 
