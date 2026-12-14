@@ -7,6 +7,7 @@ export interface GameState {
   best: number
   status: 'ready' | 'playing' | 'over'
   synced: boolean
+  wave: number
 }
 
 export interface TapResult {
@@ -30,6 +31,7 @@ export function createInitialState(best = 0): GameState {
     best,
     status: 'ready',
     synced: false,
+    wave: 0,
   }
 }
 
@@ -46,6 +48,30 @@ export function pointsFor(combo: number): number {
 /** Скорость игры ускоряется по мере серии, но имеет потолок. */
 export function speedFactor(combo: number): number {
   return Math.min(3, 1 + combo * 0.08)
+}
+
+/** Ритм волн колец: волна растёт счётчиком, скорость — с номером волны. */
+export interface Wave {
+  index: number
+  speed: number
+  period: number
+}
+
+export const BASE_PERIOD = 1.6
+export const MAX_WAVE_SPEED = 2.6
+
+export function waveSpeed(index: number): number {
+  return Math.min(MAX_WAVE_SPEED, 1 + index * 0.14)
+}
+
+export function waveFor(index: number): Wave {
+  const speed = waveSpeed(index)
+  return { index, speed, period: BASE_PERIOD / speed }
+}
+
+/** Период импульса кольца с учётом серии и текущей волны. */
+export function ringPeriod(wave: number, combo: number): number {
+  return waveFor(wave).period / speedFactor(combo)
 }
 
 function endGame(state: GameState): GameState {
@@ -79,6 +105,7 @@ export function tap(state: GameState, synced: boolean): TapResult {
         combo,
         maxCombo: Math.max(playing.maxCombo, combo),
         orbit,
+        wave: Math.max(playing.wave, Math.floor(combo / 4)),
       },
       outcome: 'upgrade',
       gained,
