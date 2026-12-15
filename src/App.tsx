@@ -1,6 +1,8 @@
 import { useCallback, useRef } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
 import './App.css'
 import { waveFor } from './game/logic'
+import { classifyGesture, isUpSwipe, type SwipeInput } from './game/input'
 import { useGameStore } from './game/store'
 import { useGameLoop } from './game/useGameLoop'
 import { OrbitStage } from './ui/OrbitStage'
@@ -23,16 +25,43 @@ function App() {
   const live = useRef({ status: game.status, tap, synced: view.synced })
   live.current = { status: game.status, tap, synced: view.synced }
 
-  const handleTap = useCallback(() => {
-    if (live.current.status === 'playing') live.current.tap(live.current.synced)
+  const gesture = useRef<{ pointerId: number; start: SwipeInput } | null>(null)
+
+  const fire = useCallback((upSwipe: boolean) => {
+    if (live.current.status === 'playing') {
+      live.current.tap(live.current.synced || upSwipe)
+    }
   }, [])
+
+  const handlePointerDown = useCallback((e: ReactPointerEvent) => {
+    gesture.current = {
+      pointerId: e.pointerId,
+      start: { x: e.clientX, y: e.clientY, time: e.timeStamp },
+    }
+  }, [])
+
+  const handlePointerUp = useCallback(
+    (e: ReactPointerEvent) => {
+      const active = gesture.current
+      gesture.current = null
+      if (!active || active.pointerId !== e.pointerId) return
+      const end: SwipeInput = { x: e.clientX, y: e.clientY, time: e.timeStamp }
+      const kind = classifyGesture(active.start, end)
+      fire(kind === 'swipe' && isUpSwipe(active.start, end))
+    },
+    [fire],
+  )
 
   return (
     <main
       className="app"
       onPointerDown={(e) => {
         e.preventDefault()
-        handleTap()
+        handlePointerDown(e)
+      }}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={() => {
+        gesture.current = null
       }}
     >
       <Hud
@@ -78,8 +107,9 @@ function App() {
           className="btn btn-tap"
           onPointerDown={(e) => {
             e.stopPropagation()
-            handleTap()
+            handlePointerDown(e)
           }}
+          onPointerUp={handlePointerUp}
         >
           СИНХРО
         </button>

@@ -30,4 +30,24 @@ describe('App', () => {
     fireEvent.click(screen.getByText('Играть снова'))
     expect(useGameStore.getState().game.status).toBe('ready')
   })
+
+  it('fires a synced tap on an upward swipe', () => {
+    render(<App />)
+    fireEvent.click(screen.getByText('Играть'))
+    const main = document.querySelector('main') as HTMLElement
+    fireEvent.pointerDown(main, { pointerId: 1, clientX: 100, clientY: 400, timeStamp: 0 })
+    fireEvent.pointerUp(main, { pointerId: 1, clientX: 104, clientY: 300, timeStamp: 180 })
+    const game = useGameStore.getState().game
+    expect(game.score).toBeGreaterThan(0)
+    expect(game.orbit).toBe(1)
+  })
+
+  it('treats a short press as a tap and a long drag as not a swipe', () => {
+    render(<App />)
+    fireEvent.click(screen.getByText('Играть'))
+    const main = document.querySelector('main') as HTMLElement
+    fireEvent.pointerDown(main, { pointerId: 2, clientX: 100, clientY: 400, timeStamp: 0 })
+    fireEvent.pointerUp(main, { pointerId: 2, clientX: 102, clientY: 398, timeStamp: 90 })
+    expect(useGameStore.getState().game.lives).toBe(2)
+  })
 })
