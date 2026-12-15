@@ -42,6 +42,26 @@ describe('App', () => {
     expect(game.orbit).toBe(1)
   })
 
+  it('finishes an upward swipe when the pointer leaves the surface', () => {
+    render(<App />)
+    fireEvent.click(screen.getByText('Играть'))
+    const main = document.querySelector('main') as HTMLElement
+    fireEvent.pointerDown(main, { pointerId: 3, clientX: 100, clientY: 400, timeStamp: 0 })
+    fireEvent.pointerLeave(main, { pointerId: 3, clientX: 104, clientY: 300, timeStamp: 180 })
+    expect(useGameStore.getState().game.orbit).toBe(1)
+  })
+
+  it('drops a cancelled touch without firing', () => {
+    render(<App />)
+    fireEvent.click(screen.getByText('Играть'))
+    const main = document.querySelector('main') as HTMLElement
+    const before = useGameStore.getState().game.score
+    fireEvent.pointerDown(main, { pointerId: 4, clientX: 100, clientY: 400, timeStamp: 0 })
+    fireEvent.pointerCancel(main, { pointerId: 4 })
+    fireEvent.pointerUp(main, { pointerId: 4, clientX: 104, clientY: 300, timeStamp: 180 })
+    expect(useGameStore.getState().game.score).toBe(before)
+  })
+
   it('treats a short press as a tap and a long drag as not a swipe', () => {
     render(<App />)
     fireEvent.click(screen.getByText('Играть'))

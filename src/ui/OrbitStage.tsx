@@ -35,10 +35,21 @@ export function OrbitStage({ view, orbit, synced, status }: Props) {
       }
     }
     measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    return () => observer.disconnect()
+    const raf = requestAnimationFrame(measure)
+    const onResize = () => measure()
+    window.addEventListener('resize', onResize)
+    window.addEventListener('orientationchange', onResize)
+    let observer: ResizeObserver | undefined
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(measure)
+      observer.observe(element)
+    }
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('resize', onResize)
+      window.removeEventListener('orientationchange', onResize)
+      observer?.disconnect()
+    }
   }, [])
 
   const satelliteR = orbitRadius(orbit) * (0.92 + view.ring * 0.08)

@@ -40,16 +40,23 @@ function App() {
     }
   }, [])
 
-  const handlePointerUp = useCallback(
-    (e: ReactPointerEvent) => {
+  const finish = useCallback(
+    (pointerId: number, x: number, y: number, time: number) => {
       const active = gesture.current
       gesture.current = null
-      if (!active || active.pointerId !== e.pointerId) return
-      const end: SwipeInput = { x: e.clientX, y: e.clientY, time: e.timeStamp }
+      if (!active || active.pointerId !== pointerId) return
+      const end: SwipeInput = { x, y, time }
       const kind = classifyGesture(active.start, end)
       fire(kind === 'swipe' && isUpSwipe(active.start, end))
     },
     [fire],
+  )
+
+  const handlePointerUp = useCallback(
+    (e: ReactPointerEvent) => {
+      finish(e.pointerId, e.clientX, e.clientY, e.timeStamp)
+    },
+    [finish],
   )
 
   return (
@@ -60,6 +67,12 @@ function App() {
         handlePointerDown(e)
       }}
       onPointerUp={handlePointerUp}
+      onPointerLeave={(e) => {
+        const active = gesture.current
+        if (active && active.pointerId === e.pointerId) {
+          finish(e.pointerId, e.clientX, e.clientY, e.timeStamp)
+        }
+      }}
       onPointerCancel={() => {
         gesture.current = null
       }}
@@ -110,6 +123,9 @@ function App() {
             handlePointerDown(e)
           }}
           onPointerUp={handlePointerUp}
+          onPointerCancel={() => {
+            gesture.current = null
+          }}
         >
           СИНХРО
         </button>
