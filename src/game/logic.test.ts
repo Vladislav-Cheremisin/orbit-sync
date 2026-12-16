@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  FAST_BONUS,
+  HEAVY_BONUS,
+  isPerfect,
+  ringPeriodForType,
+  ringTypeForBeat,
+  syncWindowFor,
   createInitialState,
   MAX_LIVES,
   MAX_ORBIT,
@@ -129,5 +135,63 @@ describe('game logic', () => {
     expect(state.wave).toBe(0)
     state = tap(state, true).next
     expect(state.wave).toBe(1)
+  })
+})
+
+describe('day 5 ring types and perfect sync', () => {
+  it('starts with a normal ring and zero perfect hits', () => {
+    const state = createInitialState()
+    expect(state.ringType).toBe('normal')
+    expect(state.perfect).toBe(0)
+  })
+
+  it('fast ring pulses faster and heavy ring slower', () => {
+    const normal = ringPeriodForType(0, 0, 'normal')
+    expect(ringPeriodForType(0, 0, 'fast')).toBeLessThan(normal)
+    expect(ringPeriodForType(0, 0, 'heavy')).toBeGreaterThan(normal)
+  })
+
+  it('only normal rings before the first wave, variety after', () => {
+    expect(ringTypeForBeat(1, 0)).toBe('normal')
+    expect(ringTypeForBeat(5, 0)).toBe('normal')
+    const types = new Set([0, 1, 2, 3, 4, 5].map((b) => ringTypeForBeat(b, 1)))
+    expect(types.size).toBeGreaterThan(1)
+  })
+
+  it('gives heavy rings a wider sync window than fast ones', () => {
+    expect(syncWindowFor('heavy')).toBeGreaterThan(syncWindowFor('normal'))
+    expect(syncWindowFor('fast')).toBeLessThan(syncWindowFor('normal'))
+  })
+
+  it('awards a perfect bonus when tapping dead center', () => {
+    const normal = tap({ ...createInitialState(), ringType: 'normal' }, true)
+    const perfect = tap({ ...createInitialState(), ringType: 'normal' }, true, { offset: 0 })
+    expect(perfect.perfect).toBe(true)
+    expect(perfect.gained).toBe(normal.gained + 20)
+    expect(perfect.next.perfect).toBe(1)
+  })
+
+  it('never marks a fake ring as perfect', () => {
+    expect(isPerfect(0, 'fake')).toBe(false)
+  })
+
+  it('awards bonuses for fast and heavy rings', () => {
+    const normal = tap({ ...createInitialState(), ringType: 'normal' }, true).gained
+    expect(tap({ ...createInitialState(), ringType: 'fast' }, true).gained).toBe(normal + FAST_BONUS)
+    expect(tap({ ...createInitialState(), ringType: 'heavy' }, true).gained).toBe(normal + HEAVY_BONUS)
+  })
+
+  it('punishes tapping a fake ring instead of upgrading', () => {
+    const result = tap({ ...createInitialState(), status: 'playing', ringType: 'fake' }, true)
+    expect(result.outcome).toBe('reset')
+    expect(result.next.lives).toBe(MAX_LIVES - 1)
+    expect(result.next.orbit).toBe(0)
+    expect(result.next.combo).toBe(0)
+  })
+
+  it('still ignores a miss on a fake ring', () => {
+    const state: GameState = { ...createInitialState(), status: 'playing', ringType: 'fake' }
+    const result = tap(state, false)
+    expect(result.outcome).toBe('reset')
   })
 })

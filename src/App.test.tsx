@@ -62,6 +62,23 @@ describe('App', () => {
     expect(useGameStore.getState().game.score).toBe(before)
   })
 
+  it('shows ring type and perfect counter in the hud', () => {
+    render(<App />)
+    fireEvent.click(screen.getByText('Играть'))
+    expect(screen.getByTestId('ring-type')).toBeInTheDocument()
+    expect(screen.getByTestId('perfect-count')).toHaveTextContent('0')
+  })
+
+  it('shows perfect count on the game over screen', () => {
+    render(<App />)
+    fireEvent.click(screen.getByText('Играть'))
+    act(() => {
+      useGameStore.getState().tap(true)
+      useGameStore.getState().gameOver()
+    })
+    expect(screen.getByTestId('final-perfect')).toBeInTheDocument()
+  })
+
   it('treats a short press as a tap and a long drag as not a swipe', () => {
     render(<App />)
     fireEvent.click(screen.getByText('Играть'))

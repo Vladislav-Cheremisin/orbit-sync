@@ -49,6 +49,20 @@ describe('game store', () => {
     expect(useGameStore.getState().game.combo).toBe(0)
   })
 
+  it('shows a perfect message and tracks perfect count', () => {
+    useGameStore.getState().start()
+    useGameStore.getState().tap(true, { offset: 0, perfect: true })
+    expect(useGameStore.getState().message).toContain('Идеальная синхронизация')
+    expect(useGameStore.getState().game.perfect).toBe(1)
+  })
+
+  it('resets perfect count on restart', () => {
+    useGameStore.getState().start()
+    useGameStore.getState().tap(true, { offset: 0, perfect: true })
+    useGameStore.getState().restart()
+    expect(useGameStore.getState().game.perfect).toBe(0)
+  })
+
   it('moves to game over and restarts clean', () => {
     useGameStore.getState().tap(true)
     useGameStore.getState().gameOver()
