@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import { createInitialState, multiplier, tap, waveFor } from './logic'
+import { createInitialState, multiplier, ringTypeForBeat, tap, waveFor } from './logic'
+import type { RingType } from './logic'
 import { playCue, setMuted } from './audio'
 import type { GameState } from './logic'
 
@@ -8,10 +9,12 @@ interface GameStore {
   message: string
   messageId: number
   muted: boolean
-  tap: (synced: boolean) => void
+  beatIndex: number
+  tap: (synced: boolean, opts?: { offset?: number; perfect?: boolean }) => void
   start: () => void
   gameOver: () => void
   restart: () => void
+  setRingType: (ringType: RingType) => void
   toggleMute: () => void
 }
 
@@ -20,9 +23,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
   message: '',
   messageId: 0,
   muted: false,
-  tap: (synced) => {
+  beatIndex: 0,
+  tap: (synced, opts) => {
     const before = get().game
-    const result = tap(before, synced)
+    const result = tap(before, synced, opts)
     if (result.outcome === 'miss') return
     const next = { ...result.next, synced }
     if (result.outcome === 'upgrade') {
@@ -36,15 +40,22 @@ export const useGameStore = create<GameStore>((set, get) => ({
       result.outcome === 'upgrade'
         ? next.wave > before.wave
           ? `Волна ${next.wave + 1} · x${waveFor(next.wave).speed.toFixed(2)}`
-          : `+${result.gained}  x${multiplier(next.combo)}`
+          : result.perfect
+            ? `Идеальная синхронизация! +${result.gained}  x${multiplier(next.combo)}`
+            : `+${result.gained}  x${multiplier(next.combo)}`
         : next.status === 'over'
           ? 'Пропуск — жизнь потеряна'
           : 'Пропуск — сброс на нижнюю орбиту'
-    set((state) => ({
-      game: next,
-      message,
-      messageId: state.messageId + 1,
-    }))
+    set((state) => {
+      const beatIndex = state.beatIndex + 1
+      const ringType: RingType = ringTypeForBeat(beatIndex, next.wave)
+      return {
+        game: { ...next, ringType },
+        message,
+        messageId: state.messageId + 1,
+        beatIndex,
+      }
+    })
   },
   start: () => {
     set((state) => ({
@@ -64,7 +75,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
       game: createInitialState(state.game.best),
       message: '',
       messageId: state.messageId + 1,
+      beatIndex: 0,
     }))
+  },
+  setRingType: (ringType) => {
+    set((state) => ({ game: { ...state.game, ringType } }))
   },
   toggleMute: () => {
     const muted = !get().muted

@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGameStore } from './store'
-import { MAX_ORBIT, ringPeriod } from './logic'
+import { MAX_ORBIT, ringPeriodForType, ringTypeForBeat, syncWindowFor } from './logic'
+import type { RingType } from './logic'
+
+export const PERFECT_RING_WINDOW = 0.04
 
 export interface OrbitView {
   time: number
@@ -9,12 +12,20 @@ export interface OrbitView {
   synced: boolean
   target: number
   wavePos: number
+  ringType: RingType
+  perfect: boolean
+  offset: number
 }
 
 export const SYNC_WINDOW = 0.12
 
-export function isSynced(ring: number): boolean {
-  return Math.abs(ring - 0.5) < SYNC_WINDOW
+export function isSynced(ring: number, type: RingType = 'normal'): boolean {
+  if (type === 'fake') return Math.abs(ring - 0.5) < SYNC_WINDOW
+  return Math.abs(ring - 0.5) < syncWindowFor(type)
+}
+
+export function isPerfectRing(ring: number, type: RingType): boolean {
+  return type !== 'fake' && Math.abs(ring - 0.5) < PERFECT_RING_WINDOW
 }
 
 export function useGameLoop(): OrbitView {
@@ -22,6 +33,7 @@ export function useGameLoop(): OrbitView {
   const combo = useGameStore((s) => s.game.combo)
   const orbit = useGameStore((s) => s.game.orbit)
   const wave = useGameStore((s) => s.game.wave)
+  const ringType = useGameStore((s) => s.game.ringType)
   const [view, setView] = useState<OrbitView>({
     time: 0,
     angle: 0,
@@ -29,15 +41,19 @@ export function useGameLoop(): OrbitView {
     synced: false,
     target: MAX_ORBIT,
     wavePos: 0,
+    ringType: 'normal',
+    perfect: false,
+    offset: 0,
   })
 
   // Значения живут в ref, чтобы кадровый цикл не перезапускался.
-  const live = useRef({ combo, orbit, status, wave })
-  live.current = { combo, orbit, status, wave }
+  const live = useRef({ combo, orbit, status, wave, ringType })
+  live.current = { combo, orbit, status, wave, ringType }
 
   // Отвечен ли текущий импульс: точный тап ставит true, иначе по завершении
   // импульса фиксируется промах (потеря жизни и сброс вниз).
   const answered = useRef(false)
+  const beatCount = useRef(0)
 
   useEffect(() => {
     const unsubscribe = useGameStore.subscribe((state, prev) => {
@@ -58,11 +74,15 @@ export function useGameLoop(): OrbitView {
       beat += dt
       sinceBeat += dt
 
-      const period = ringPeriod(live.current.wave, live.current.combo)
+      const period = ringPeriodForType(live.current.wave, live.current.combo, live.current.ringType)
 
       if (sinceBeat >= period) {
         // Поглощает излишек времени, чтобы рост скорости не накапливал долг.
         sinceBeat %= period
+        if (live.current.status === 'playing') {
+          beatCount.current += 1
+          useGameStore.getState().setRingType(ringTypeForBeat(beatCount.current, live.current.wave))
+        }
         if (live.current.status === 'playing' && !answered.current) {
           useGameStore.getState().tap(false)
         }
@@ -76,7 +96,18 @@ export function useGameLoop(): OrbitView {
       // Волна-полоса спускается сверху вниз синхронно с импульсом кольца.
       const wavePos = sinceBeat / period
 
-      setView({ time: beat, angle, ring, synced: isSynced(ring), target, wavePos })
+      const type = live.current.ringType
+      setView({
+        time: beat,
+        angle,
+        ring,
+        synced: isSynced(ring, type) && type !== 'fake',
+        target,
+        wavePos,
+        ringType: type,
+        perfect: isPerfectRing(ring, type),
+        offset: ring - 0.5,
+      })
       frame = requestAnimationFrame(tick)
     }
 
