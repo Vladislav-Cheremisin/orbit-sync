@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { MAX_ORBIT } from '../game/logic'
+import type { RingType } from '../game/logic'
 import type { OrbitView } from '../game/useGameLoop'
 import { stageSize } from '../game/layout'
 
@@ -18,9 +19,10 @@ interface Props {
   orbit: number
   synced: boolean
   status: string
+  ringType?: RingType
 }
 
-export function OrbitStage({ view, orbit, synced, status }: Props) {
+export function OrbitStage({ view, orbit, synced, status, ringType = 'normal' }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<number>(0)
 
@@ -56,7 +58,9 @@ export function OrbitStage({ view, orbit, synced, status }: Props) {
   const sx = CX + Math.cos(view.angle) * satelliteR
   const sy = CY + Math.sin(view.angle) * satelliteR
   const activeR = orbitRadius(view.target) * (0.92 + view.ring * 0.08)
-  const good = synced && status === 'playing'
+  const good = synced && status === 'playing' && ringType !== 'fake' && view.ringType !== 'fake'
+  const type = view.ringType ?? ringType
+  const perfect = good && view.perfect
 
   return (
     <div
@@ -90,11 +94,12 @@ export function OrbitStage({ view, orbit, synced, status }: Props) {
         ))}
 
         <circle
-          className={`ring${good ? ' ring-hot' : ''}`}
+          className={`ring ring-${type}${good ? ' ring-hot' : ''}${perfect ? ' ring-perfect' : ''}${type === 'fake' ? ' ring-fake' : ''}`}
           cx={CX}
           cy={CY}
           r={activeR}
-          strokeWidth={good ? 5 : 3}
+          strokeWidth={perfect ? 6 : good ? 5 : type === 'heavy' ? 4 : 3}
+          strokeDasharray={type === 'fake' ? '6 8' : undefined}
         />
 
         <circle className="core" cx={CX} cy={CY} r={16} fill="url(#core)" />

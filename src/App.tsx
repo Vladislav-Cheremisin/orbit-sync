@@ -22,14 +22,16 @@ function App() {
   const toggleMute = useGameStore((s) => s.toggleMute)
   const view = useGameLoop()
 
-  const live = useRef({ status: game.status, tap, synced: view.synced })
-  live.current = { status: game.status, tap, synced: view.synced }
+  const live = useRef({ status: game.status, tap, synced: view.synced, offset: view.offset, perfect: view.perfect })
+  live.current = { status: game.status, tap, synced: view.synced, offset: view.offset, perfect: view.perfect }
 
   const gesture = useRef<{ pointerId: number; start: SwipeInput } | null>(null)
 
   const fire = useCallback((upSwipe: boolean) => {
     if (live.current.status === 'playing') {
-      live.current.tap(live.current.synced || upSwipe)
+      const synced = live.current.synced || upSwipe
+      const opts = synced && live.current.perfect ? { offset: live.current.offset, perfect: true } : undefined
+      live.current.tap(synced, opts)
     }
   }, [])
 
@@ -85,6 +87,8 @@ function App() {
         target={view.target}
         wave={wave}
         muted={muted}
+        ringType={game.ringType}
+        perfect={game.perfect}
         onToggleMute={toggleMute}
       />
 
@@ -106,6 +110,7 @@ function App() {
           orbit={game.orbit}
           synced={view.synced}
           status={game.status}
+          ringType={game.ringType}
         />
         {game.status === 'playing' && (
           <p key={messageId} className="toast" aria-live="polite">
@@ -137,6 +142,7 @@ function App() {
           score={game.score}
           maxCombo={game.maxCombo}
           best={game.best}
+          perfect={game.perfect}
           onRestart={restart}
         />
       )}

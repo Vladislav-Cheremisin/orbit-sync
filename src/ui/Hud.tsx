@@ -1,4 +1,5 @@
-import { MAX_LIVES, multiplier, waveFor } from '../game/logic'
+import { MAX_LIVES, multiplier, RING_LABELS, waveFor } from '../game/logic'
+import type { RingType } from '../game/logic'
 
 interface Props {
   score: number
@@ -7,11 +8,24 @@ interface Props {
   lives: number
   target: number
   wave: number
+  ringType: RingType
+  perfect: number
   onToggleMute: () => void
   muted: boolean
 }
 
-export function Hud({ score, combo, orbit, lives, target, wave, onToggleMute, muted }: Props) {
+export function Hud({
+  score,
+  combo,
+  orbit,
+  lives,
+  target,
+  wave,
+  ringType,
+  perfect,
+  onToggleMute,
+  muted,
+}: Props) {
   return (
     <header className="hud">
       <div className="hud-cell">
@@ -36,6 +50,18 @@ export function Hud({ score, combo, orbit, lives, target, wave, onToggleMute, mu
         <span className="hud-label">Волна</span>
         <span className="hud-value" data-testid="wave-info">
           {wave + 1} · x{waveFor(wave).speed.toFixed(2)}
+        </span>
+      </div>
+      <div className="hud-cell">
+        <span className="hud-label">Кольцо</span>
+        <span className={`hud-value ring-kind ring-${ringType}`} data-testid="ring-type">
+          {RING_LABELS[ringType]}
+        </span>
+      </div>
+      <div className="hud-cell">
+        <span className="hud-label">Идеал</span>
+        <span className="hud-value" data-testid="perfect-count">
+          {perfect}
         </span>
       </div>
       <div className="hud-cell">
