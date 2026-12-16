@@ -163,6 +163,40 @@
   filter: drop-shadow(0 0 10px rgba(124, 255, 178, 0.9));
 }
 
+.ring-fast {
+  stroke: rgba(255, 200, 90, 0.75);
+}
+
+.ring-heavy {
+  stroke: rgba(180, 130, 255, 0.8);
+}
+
+.ring-fake {
+  stroke: rgba(255, 110, 130, 0.65);
+  opacity: 0.75;
+}
+
+.ring-perfect {
+  stroke: #fff4c2;
+  filter: drop-shadow(0 0 14px rgba(255, 244, 194, 1));
+}
+
+.ring-kind {
+  font-size: clamp(14px, 4vw, 18px);
+}
+
+.ring-kind.ring-fast {
+  color: #ffc85a;
+}
+
+.ring-kind.ring-heavy {
+  color: #b482ff;
+}
+
+.ring-kind.ring-fake {
+  color: #ff6e82;
+}
+
 .core {
   filter: drop-shadow(0 0 16px rgba(255, 170, 90, 0.9));
 }
