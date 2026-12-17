@@ -34,6 +34,7 @@ export function useGameLoop(): OrbitView {
   const orbit = useGameStore((s) => s.game.orbit)
   const wave = useGameStore((s) => s.game.wave)
   const ringType = useGameStore((s) => s.game.ringType)
+  const mode = useGameStore((s) => s.game.mode)
   const [view, setView] = useState<OrbitView>({
     time: 0,
     angle: 0,
@@ -47,8 +48,8 @@ export function useGameLoop(): OrbitView {
   })
 
   // Значения живут в ref, чтобы кадровый цикл не перезапускался.
-  const live = useRef({ combo, orbit, status, wave, ringType })
-  live.current = { combo, orbit, status, wave, ringType }
+  const live = useRef({ combo, orbit, status, wave, ringType, mode })
+  live.current = { combo, orbit, status, wave, ringType, mode }
 
   // Отвечен ли текущий импульс: точный тап ставит true, иначе по завершении
   // импульса фиксируется промах (потеря жизни и сброс вниз).
@@ -74,6 +75,10 @@ export function useGameLoop(): OrbitView {
       beat += dt
       sinceBeat += dt
 
+      if (live.current.status === 'playing' && live.current.mode === 'timed') {
+        useGameStore.getState().tick(dt)
+      }
+
       const period = ringPeriodForType(live.current.wave, live.current.combo, live.current.ringType)
 
       if (sinceBeat >= period) {
@@ -83,8 +88,9 @@ export function useGameLoop(): OrbitView {
           beatCount.current += 1
           useGameStore.getState().setRingType(ringTypeForBeat(beatCount.current, live.current.wave))
         }
+        // В испытании пропуск импульса не отнимает жизнь, только сбрасывает серию.
         if (live.current.status === 'playing' && !answered.current) {
-          useGameStore.getState().tap(false)
+          if (live.current.mode !== 'timed') useGameStore.getState().tap(false)
         }
         answered.current = false
       }

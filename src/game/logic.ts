@@ -10,6 +10,8 @@ export interface GameState {
   wave: number
   ringType: RingType
   perfect: number
+  mode: GameMode
+  timeLeft: number
 }
 
 export interface TapResult {
@@ -38,7 +40,7 @@ export const RING_LABELS: Record<RingType, string> = {
 
 export const RING_TYPE_CYCLE: RingType[] = ['normal', 'fast', 'normal', 'heavy', 'normal', 'fake']
 
-export function createInitialState(best = 0): GameState {
+export function createInitialState(best = 0, mode: GameMode = 'classic'): GameState {
   return {
     score: 0,
     combo: 0,
@@ -51,6 +53,8 @@ export function createInitialState(best = 0): GameState {
     wave: 0,
     ringType: 'normal',
     perfect: 0,
+    mode,
+    timeLeft: mode === 'timed' ? TIMED_DURATION : 0,
   }
 }
 
@@ -198,14 +202,32 @@ export function missBeat(state: GameState): TapResult {
     status: 'playing',
     orbit: Math.max(0, state.orbit - 1),
     combo: 0,
-    lives: Math.max(0, lives),
+    lives: state.mode === 'timed' ? state.lives : Math.max(0, lives),
     synced: false,
   }
 
+  const endless = state.mode === 'timed'
+  const withBest: GameState = endless
+    ? { ...reset, best: Math.max(reset.best, reset.score) }
+    : reset
   return {
-    next: lives <= 0 ? endGame(reset) : reset,
+    next: lives <= 0 && !endless ? endGame(reset) : withBest,
     outcome: 'reset',
     gained: 0,
     perfect: false,
   }
+}
+
+export type GameMode = 'classic' | 'timed'
+export const TIMED_DURATION = 60
+
+/** В «испытании» жизни не заканчиваются по промахам, а заканчивается время. */
+export function tickTimer(state: GameState, elapsed: number): GameState {
+  if (state.status !== 'playing') return state
+  return { ...state, timeLeft: Math.max(0, state.timeLeft - Math.max(0, elapsed)) }
+}
+
+/** Испытание завершается, когда таймер дошёл до нуля. */
+export function isTimedOver(state: GameState): boolean {
+  return state.status === 'playing' && state.mode === 'timed' && state.timeLeft <= 0
 }
