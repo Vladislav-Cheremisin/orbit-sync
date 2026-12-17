@@ -12,6 +12,8 @@ interface Props {
   perfect: number
   onToggleMute: () => void
   muted: boolean
+  mode?: 'classic' | 'timed'
+  timeLeft?: number
 }
 
 export function Hud({
@@ -25,6 +27,8 @@ export function Hud({
   perfect,
   onToggleMute,
   muted,
+  mode = 'classic',
+  timeLeft = 0,
 }: Props) {
   return (
     <header className="hud">
@@ -64,13 +68,22 @@ export function Hud({
           {perfect}
         </span>
       </div>
-      <div className="hud-cell">
-        <span className="hud-label">Жизни</span>
-        <span className="hud-value" data-testid="lives">
-          {'♥'.repeat(lives)}
-          {'♡'.repeat(Math.max(0, MAX_LIVES - lives))}
-        </span>
-      </div>
+      {mode === 'timed' ? (
+        <div className="hud-cell">
+          <span className="hud-label">Время</span>
+          <span className="hud-value" data-testid="timer">
+            {Math.ceil(timeLeft)}с
+          </span>
+        </div>
+      ) : (
+        <div className="hud-cell">
+          <span className="hud-label">Жизни</span>
+          <span className="hud-value" data-testid="lives">
+            {'♥'.repeat(lives)}
+            {'♡'.repeat(Math.max(0, MAX_LIVES - lives))}
+          </span>
+        </div>
+      )}
       <button
         type="button"
         className="hud-mute"

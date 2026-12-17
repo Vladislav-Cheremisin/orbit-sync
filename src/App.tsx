@@ -17,6 +17,9 @@ function App() {
   const tap = useGameStore((s) => s.tap)
   const start = useGameStore((s) => s.start)
   const restart = useGameStore((s) => s.restart)
+  const startMode = useGameStore((s) => s.startMode)
+  const newRecord = useGameStore((s) => s.newRecord)
+  const records = useGameStore((s) => s.records)
   const wave = useGameStore((s) => s.game.wave)
   const muted = useGameStore((s) => s.muted)
   const toggleMute = useGameStore((s) => s.toggleMute)
@@ -89,6 +92,8 @@ function App() {
         muted={muted}
         ringType={game.ringType}
         perfect={game.perfect}
+        mode={game.mode}
+        timeLeft={game.timeLeft}
         onToggleMute={toggleMute}
       />
 
@@ -136,14 +141,18 @@ function App() {
         </button>
       )}
 
-      {game.status === 'ready' && <Rules onStart={start} />}
+      {game.status === 'ready' && (
+        <Rules onStart={start} onStartTimed={() => startMode('timed')} />
+      )}
       {game.status === 'over' && (
         <GameOver
           score={game.score}
           maxCombo={game.maxCombo}
-          best={game.best}
           perfect={game.perfect}
           onRestart={restart}
+          mode={game.mode}
+          newRecord={newRecord}
+          best={game.mode === 'timed' ? Math.max(records.bestTimed, game.score) : game.best}
         />
       )}
     </main>

@@ -1,8 +1,9 @@
 interface Props {
   onStart: () => void
+  onStartTimed?: () => void
 }
 
-export function Rules({ onStart }: Props) {
+export function Rules({ onStart, onStartTimed }: Props) {
   return (
     <div className="overlay" role="dialog" aria-label="Правила игры">
       <div className="panel">
@@ -19,10 +20,18 @@ export function Rules({ onStart }: Props) {
           <li>Серия точных синхронизаций ускоряет игру и множит очки.</li>
           <li>Кольца бывают разными: быстрое пульсирует чаще, тяжёлое медленнее, а ложное нельзя ловить — оно только сбивает ритм.</li>
           <li>Попади точно в центр кольца — за идеальную синхронизацию дают бонусные очки.</li>
+          <li>Режим «Испытание» — 60 секунд на максимум очков без потери жизней. Рекорды хранятся на устройстве.</li>
         </ul>
-        <button type="button" className="btn btn-primary" onClick={onStart}>
-          Играть
-        </button>
+        <div className="mode-actions">
+          <button type="button" className="btn btn-primary" onClick={onStart}>
+            Играть
+          </button>
+          {onStartTimed && (
+            <button type="button" className="btn btn-secondary" onClick={onStartTimed}>
+              Испытание 60с
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )

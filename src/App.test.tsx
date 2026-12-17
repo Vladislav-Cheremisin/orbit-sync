@@ -87,4 +87,27 @@ describe('App', () => {
     fireEvent.pointerUp(main, { pointerId: 2, clientX: 102, clientY: 398, timeStamp: 90 })
     expect(useGameStore.getState().game.lives).toBe(2)
   })
+
+  it('starts timed trial from the rules screen and shows the timer', () => {
+    localStorage.clear()
+    render(<App />)
+    fireEvent.click(screen.getByText('Испытание 60с'))
+    const game = useGameStore.getState().game
+    expect(game.mode).toBe('timed')
+    expect(game.status).toBe('playing')
+    expect(screen.getByTestId('timer')).toHaveTextContent('60')
+  })
+
+  it('shows the timed result screen and new record badge', () => {
+    localStorage.clear()
+    render(<App />)
+    fireEvent.click(screen.getByText('Испытание 60с'))
+    act(() => {
+      useGameStore.getState().tap(true)
+      useGameStore.getState().tick(60)
+    })
+    expect(screen.getByText('Испытание завершено')).toBeInTheDocument()
+    expect(screen.getByTestId('new-record')).toBeInTheDocument()
+    expect(screen.getByTestId('best-score')).toBeInTheDocument()
+  })
 })
