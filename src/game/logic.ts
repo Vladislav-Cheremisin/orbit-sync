@@ -29,6 +29,7 @@ export const BASE_POINTS = 10
 export const COMBO_BONUS = 5
 export const PERFECT_WINDOW = 0.04
 export const PERFECT_BONUS = 20
+export const MAX_MULTIPLIER = 5
 export const FAST_BONUS = 5
 export const HEAVY_BONUS = 10
 export const RING_LABELS: Record<RingType, string> = {
@@ -40,7 +41,11 @@ export const RING_LABELS: Record<RingType, string> = {
 
 export const RING_TYPE_CYCLE: RingType[] = ['normal', 'fast', 'normal', 'heavy', 'normal', 'fake']
 
-export function createInitialState(best = 0, mode: GameMode = 'classic'): GameState {
+export function createInitialState(
+  best = 0,
+  mode: GameMode = 'classic',
+  timeLeft: number = mode === 'timed' ? TIMED_DURATION : 0,
+): GameState {
   return {
     score: 0,
     combo: 0,
@@ -54,7 +59,7 @@ export function createInitialState(best = 0, mode: GameMode = 'classic'): GameSt
     ringType: 'normal',
     perfect: 0,
     mode,
-    timeLeft: mode === 'timed' ? TIMED_DURATION : 0,
+    timeLeft,
   }
 }
 
@@ -92,7 +97,7 @@ export function isPerfect(offset: number, type: RingType): boolean {
 
 /** Множитель очков растёт с каждым точным попаданием серии. */
 export function multiplier(combo: number): number {
-  return 1 + Math.floor(combo / 3)
+  return Math.min(MAX_MULTIPLIER, 1 + Math.floor(combo / 3))
 }
 
 /** Очки за точное попадание при серии из `combo` синхронизаций подряд. */
@@ -210,8 +215,10 @@ export function missBeat(state: GameState): TapResult {
   const withBest: GameState = endless
     ? { ...reset, best: Math.max(reset.best, reset.score) }
     : reset
+  const timedOut = lives <= 0 && !endless
+  const finalState = timedOut ? { ...reset, lives: 0 } : withBest
   return {
-    next: lives <= 0 && !endless ? endGame(reset) : withBest,
+    next: timedOut ? endGame(finalState) : finalState,
     outcome: 'reset',
     gained: 0,
     perfect: false,
@@ -230,4 +237,14 @@ export function tickTimer(state: GameState, elapsed: number): GameState {
 /** Испытание завершается, когда таймер дошёл до нуля. */
 export function isTimedOver(state: GameState): boolean {
   return state.status === 'playing' && state.mode === 'timed' && state.timeLeft <= 0
+}
+
+/** Финальный баланс: бонус за достигнутую волну растёт, но ограничен сверху. */
+export function waveBonus(wave: number): number {
+  return Math.min(120, Math.max(0, wave) * 15)
+}
+
+/** В испытании оставшееся время конвертируется в бонусные очки. */
+export function timeBonus(timeLeft: number): number {
+  return Math.min(200, Math.max(0, Math.floor(timeLeft)) * 2)
 }

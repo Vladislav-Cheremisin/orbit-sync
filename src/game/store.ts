@@ -1,16 +1,19 @@
 import { create } from 'zustand'
-import { createInitialState, multiplier, ringTypeForBeat, tap, waveFor } from './logic'
+import { createInitialState, multiplier, ringTypeForBeat, tap, timeBonus, waveBonus, waveFor } from './logic'
 import type { GameMode, RingType } from './logic'
 import { isTimedOver, tickTimer } from './logic'
 import { loadRecords, saveRecords, updateRecord } from './records'
 import type { Records } from './records'
 import { playCue, setMuted } from './audio'
 import type { GameState } from './logic'
+import type { EffectKind } from './effects'
 
 interface GameStore {
   game: GameState
   message: string
   messageId: number
+  eventKind: EffectKind
+  eventSeq: number
   muted: boolean
   beatIndex: number
   records: Records
@@ -43,6 +46,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
   game: createInitialState(initialRecords.best),
   message: '',
   messageId: 0,
+  eventKind: 'upgrade',
+  eventSeq: 0,
   muted: false,
   beatIndex: 0,
   records: initialRecords,
@@ -59,13 +64,20 @@ export const useGameStore = create<GameStore>((set, get) => ({
     } else {
       playCue('miss')
     }
-    const message =
-      result.outcome === 'upgrade'
-        ? next.wave > before.wave
-          ? `Волна ${next.wave + 1} · x${waveFor(next.wave).speed.toFixed(2)}`
-          : result.perfect
-            ? `Идеальная синхронизация! +${result.gained}  x${multiplier(next.combo)}`
-            : `+${result.gained}  x${multiplier(next.combo)}`
+    const waveUp = result.outcome === 'upgrade' && next.wave > before.wave
+    const eventKind: EffectKind = waveUp
+      ? 'wave'
+      : result.outcome === 'upgrade'
+        ? result.perfect
+          ? 'perfect'
+          : 'upgrade'
+        : 'miss'
+    const message = waveUp
+      ? `Волна ${next.wave + 1} · +${waveBonus(next.wave)} · x${waveFor(next.wave).speed.toFixed(2)}`
+      : result.outcome === 'upgrade'
+        ? result.perfect
+          ? `Идеальная синхронизация! +${result.gained}  x${multiplier(next.combo)}`
+          : `+${result.gained}  x${multiplier(next.combo)}`
         : next.status === 'over'
           ? 'Пропуск — жизнь потеряна'
           : 'Пропуск — сброс на нижнюю орбиту'
@@ -74,11 +86,17 @@ export const useGameStore = create<GameStore>((set, get) => ({
       const ringType: RingType = ringTypeForBeat(beatIndex, next.wave)
       const updated = recordEnd(state.records, state.game, next)
       return {
-        game: { ...updated.game, ringType },
+        game: {
+          ...updated.game,
+          ringType,
+          score: updated.game.score + (waveUp ? waveBonus(next.wave) : 0),
+        },
         records: updated.records,
         newRecord: updated.newRecord,
         message,
         messageId: state.messageId + 1,
+        eventKind,
+        eventSeq: state.eventSeq + 1,
         beatIndex,
       }
     })
@@ -107,6 +125,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
       game: createInitialState(state.game.best, state.game.mode),
       message: '',
       messageId: state.messageId + 1,
+      eventSeq: state.eventSeq + 1,
+      eventKind: 'wave',
       beatIndex: 0,
       newRecord: false,
     }))
@@ -128,10 +148,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
       set({ game: timed })
       return
     }
+    const bonus = timeBonus(timed.timeLeft)
     const over: GameState = {
       ...timed,
       status: 'over',
-      best: Math.max(timed.best, timed.score),
+      score: timed.score + bonus,
     }
     const updated = recordEnd(get().records, before, over)
     playCue('over')
@@ -141,6 +162,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
       newRecord: updated.newRecord,
       message: 'Время вышло!',
       messageId: state.messageId + 1,
+      eventKind: 'wave',
+      eventSeq: state.eventSeq + 1,
     }))
   },
   setRingType: (ringType) => {

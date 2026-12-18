@@ -1,7 +1,9 @@
 import { useCallback, useRef } from 'react'
+import type { CSSProperties } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import './App.css'
 import { waveFor } from './game/logic'
+import { paletteForWave } from './game/effects'
 import { classifyGesture, isUpSwipe, type SwipeInput } from './game/input'
 import { useGameStore } from './game/store'
 import { useGameLoop } from './game/useGameLoop'
@@ -24,6 +26,7 @@ function App() {
   const muted = useGameStore((s) => s.muted)
   const toggleMute = useGameStore((s) => s.toggleMute)
   const view = useGameLoop()
+  const palette = paletteForWave(wave)
 
   const live = useRef({ status: game.status, tap, synced: view.synced, offset: view.offset, perfect: view.perfect })
   live.current = { status: game.status, tap, synced: view.synced, offset: view.offset, perfect: view.perfect }
@@ -67,6 +70,8 @@ function App() {
   return (
     <main
       className="app"
+      data-palette={palette.name}
+      style={{ '--accent': palette.accent, '--bg-game': palette.background } as CSSProperties}
       onPointerDown={(e) => {
         e.preventDefault()
         handlePointerDown(e)
@@ -116,6 +121,7 @@ function App() {
           synced={view.synced}
           status={game.status}
           ringType={game.ringType}
+          palette={palette}
         />
         {game.status === 'playing' && (
           <p key={messageId} className="toast" aria-live="polite">

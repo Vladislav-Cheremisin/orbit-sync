@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { MAX_ORBIT } from '../game/logic'
 import type { RingType } from '../game/logic'
 import type { OrbitView } from '../game/useGameLoop'
+import type { Palette } from '../game/effects'
+import { PALETTES } from '../game/effects'
 import { stageSize } from '../game/layout'
 
 const SIZE = 320
@@ -20,9 +22,10 @@ interface Props {
   synced: boolean
   status: string
   ringType?: RingType
+  palette?: Palette
 }
 
-export function OrbitStage({ view, orbit, synced, status, ringType = 'normal' }: Props) {
+export function OrbitStage({ view, orbit, synced, status, ringType = 'normal', palette = PALETTES[0] }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<number>(0)
 
@@ -66,7 +69,13 @@ export function OrbitStage({ view, orbit, synced, status, ringType = 'normal' }:
     <div
       ref={wrapRef}
       className="stage-box"
-      style={size ? { width: `${size}px`, height: `${size}px` } : undefined}
+      style={{
+        ...(size ? { width: `${size}px`, height: `${size}px` } : {}),
+        transform:
+          view.shakeX || view.shakeY
+            ? `translate(${view.shakeX.toFixed(2)}px, ${view.shakeY.toFixed(2)}px)`
+            : undefined,
+      }}
     >
       <svg
         className="stage"
@@ -74,12 +83,13 @@ export function OrbitStage({ view, orbit, synced, status, ringType = 'normal' }:
         role="img"
         aria-label="Орбитальная арена"
         data-synced={good ? 'yes' : 'no'}
+        data-palette={palette.name}
       >
         <defs>
           <radialGradient id="core" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#fff4c2" />
-            <stop offset="55%" stopColor="#ffb347" />
-            <stop offset="100%" stopColor="#ff5f6d" />
+            <stop offset="0%" stopColor={palette.coreInner} />
+            <stop offset="55%" stopColor={palette.coreMid} />
+            <stop offset="100%" stopColor={palette.coreOuter} />
           </radialGradient>
         </defs>
 
@@ -104,6 +114,17 @@ export function OrbitStage({ view, orbit, synced, status, ringType = 'normal' }:
 
         <circle className="core" cx={CX} cy={CY} r={16} fill="url(#core)" />
         <circle className="satellite" cx={sx} cy={sy} r={7} />
+        {view.particles.map((p, i) => (
+          <circle
+            key={i}
+            className="particle"
+            cx={p.x}
+            cy={p.y}
+            r={p.size * (p.life / p.maxLife)}
+            fill={p.color}
+            opacity={Math.max(0, p.life / p.maxLife)}
+          />
+        ))}
       </svg>
     </div>
   )

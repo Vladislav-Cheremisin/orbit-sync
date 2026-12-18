@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGameStore } from './store'
 import { MAX_ORBIT, ringPeriodForType, ringTypeForBeat, syncWindowFor } from './logic'
+import { paletteForWave, shakeFor, shakeOffset, spawnParticles, stepParticles } from './effects'
+import type { EffectKind, Particle } from './effects'
 import type { RingType } from './logic'
 
 export const PERFECT_RING_WINDOW = 0.04
@@ -15,6 +17,9 @@ export interface OrbitView {
   ringType: RingType
   perfect: boolean
   offset: number
+  particles: Particle[]
+  shakeX: number
+  shakeY: number
 }
 
 export const SYNC_WINDOW = 0.12
@@ -35,6 +40,7 @@ export function useGameLoop(): OrbitView {
   const wave = useGameStore((s) => s.game.wave)
   const ringType = useGameStore((s) => s.game.ringType)
   const mode = useGameStore((s) => s.game.mode)
+  const palette = paletteForWave(wave)
   const [view, setView] = useState<OrbitView>({
     time: 0,
     angle: 0,
@@ -45,6 +51,9 @@ export function useGameLoop(): OrbitView {
     ringType: 'normal',
     perfect: false,
     offset: 0,
+    particles: [],
+    shakeX: 0,
+    shakeY: 0,
   })
 
   // Значения живут в ref, чтобы кадровый цикл не перезапускался.
@@ -55,10 +64,28 @@ export function useGameLoop(): OrbitView {
   // импульса фиксируется промах (потеря жизни и сброс вниз).
   const answered = useRef(false)
   const beatCount = useRef(0)
+  const particles = useRef<Particle[]>([])
+  const paletteRef = useRef(palette)
+  paletteRef.current = palette
+  const shake = useRef({ strength: 0, until: 0, seed: 0 })
 
   useEffect(() => {
     const unsubscribe = useGameStore.subscribe((state, prev) => {
-      if (prev.messageId !== state.messageId) answered.current = true
+      if (prev.messageId !== state.messageId) {
+        answered.current = true
+        if (prev.eventSeq !== state.eventSeq && state.game.status === 'playing') {
+          const kind: EffectKind = state.eventKind
+          const perfect = kind === 'perfect'
+          const now = performance.now()
+          shake.current = {
+            strength: shakeFor(kind, perfect),
+            until: now + 260,
+            seed: state.eventSeq,
+          }
+          const spawned = spawnParticles(kind, 160, 160, paletteRef.current, state.eventSeq)
+          particles.current = [...particles.current, ...spawned].slice(-48)
+        }
+      }
     })
     return unsubscribe
   }, [])
@@ -102,6 +129,20 @@ export function useGameLoop(): OrbitView {
       // Волна-полоса спускается сверху вниз синхронно с импульсом кольца.
       const wavePos = sinceBeat / period
 
+      particles.current = stepParticles(particles.current, dt)
+      let shakeX = 0
+      let shakeY = 0
+      if (shake.current.strength > 0) {
+        if (now < shake.current.until) {
+          const decay = (shake.current.until - now) / 260
+          const offset = shakeOffset(shake.current.strength * decay, shake.current.seed + now * 0.05)
+          shakeX = offset.x
+          shakeY = offset.y
+        } else {
+          shake.current.strength = 0
+        }
+      }
+
       const type = live.current.ringType
       setView({
         time: beat,
@@ -113,6 +154,9 @@ export function useGameLoop(): OrbitView {
         ringType: type,
         perfect: isPerfectRing(ring, type),
         offset: ring - 0.5,
+        particles: particles.current,
+        shakeX,
+        shakeY,
       })
       frame = requestAnimationFrame(tick)
     }

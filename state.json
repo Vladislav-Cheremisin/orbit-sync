@@ -1,7 +1,7 @@
 {
   "cycleDay": 6,
   "cycleDaysTotal": 7,
-  "cycleComplete": false,
+  "cycleComplete": true,
   "repo": "orbit-sync",
   "title": "Орбитальный Резонанс",
   "genre": "аркада",
@@ -17,7 +17,7 @@
   "createdAt": "2026-12-12",
   "lastRunDate": "2026-12-17",
   "attempts": {
-    "date": "2026-12-17",
+    "date": "2026-12-18",
     "count": 1
   },
   "reportSent": true,
